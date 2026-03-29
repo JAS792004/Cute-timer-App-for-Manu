@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adjustable Timer with Presets</title>
+<style>
+body {
+  margin: 0;
+  background: #fffacd;
+  font-family: 'Segoe UI', sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100vh;
+  touch-action: none;
+  padding-top: 80px; /* space for header */
+  overflow-x: hidden;
+}
+
+/* GLOWING HEADER */
+.header-text {
+  position: fixed;
+  top: 10px;
+  font-family: 'Brush Script MT', cursive;
+  font-size: 28px;
+  color: #ff69b4;
+  text-shadow: 0 0 5px #ff69b4, 0 0 10px #ff1493, 0 0 20px #ff69b4, 0 0 30px #ff1493;
+  text-align: center;
+  width: 100%;
+  z-index: 10;
+}
+
+/* DIGITAL TIMER */
+#digitalTimer {
+  font-size: 80px;
+  color: hotpink;
+  font-weight: bold;
+  margin-bottom: 20px;
+  user-select: none;
+  cursor: pointer;
+  text-align: center;
+}
+
+/* MAIN BUTTON */
+button {
+  padding: 10px 25px;
+  margin: 10px;
+  font-size: 18px;
+  border: none;
+  border-radius: 10px;
+  background: hotpink;
+  color: white;
+  cursor: pointer;
+}
+
+/* PRESET BUTTONS */
+#presetContainer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 30px;
+  max-width: 90%;
+}
+.preset-btn {
+  background: #ffeb3b;
+  color: #000;
+  margin: 5px;
+  padding: 8px 15px;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+  font-weight: bold;
+  flex: 1 1 40%;
+  text-align: center;
+}
+
+/* HEARTS */
+.bg-heart {
+  position: fixed;
+  width: 30px;
+  height: 30px;
+  background-image: url('https://wallpapers.com/images/hd/minecraft-pixel-heart-icon-5re1awi9i7gwmzuo.jpg');
+  background-size: contain;
+  pointer-events: none;
+  z-index: 0;
+  animation: bgFall 4s linear forwards;
+}
+@keyframes bgFall {
+  0% { transform: translateY(-50px); opacity: 1; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+
+/* MOBILE SCALING */
+@media (max-width: 500px) {
+  #digitalTimer {
+    font-size: 50px;
+  }
+  button {
+    padding: 8px 18px;
+    font-size: 16px;
+  }
+  .preset-btn {
+    padding: 6px 12px;
+    font-size: 14px;
+    flex: 1 1 45%;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- GLOWING HEADER -->
+<div class="header-text">Made By JOJO for Manu ❤️</div>
+
+<h1 style="color:hotpink; text-align:center; margin-top:20px;">Set Timer</h1>
+
+<div id="digitalTimer">00:05</div>
+
+<button onclick="startTimer()">Start Timer</button>
+<p id="timer-display" style="color:hotpink; font-size:18px;">Timer not running</p>
+
+<!-- Preset timers -->
+<div id="presetContainer"></div>
+
+<audio id="alarm-sound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+<script>
+let timerHours = 0;
+let timerMinutes = 5;
+let timerSeconds = 0;
+let timerInterval = null;
+
+const digitalTimer = document.getElementById('digitalTimer');
+const presetContainer = document.getElementById('presetContainer');
+
+function updateTimerDisplay() {
+  let h = timerHours.toString().padStart(2,'0');
+  let m = timerMinutes.toString().padStart(2,'0');
+  digitalTimer.textContent = `${h}:${m}`;
+}
+updateTimerDisplay();
+
+/* CLICK OR TOUCH ADJUST */
+function adjustTimer(y, rectHeight) {
+  if(y < rectHeight/2) { 
+    timerMinutes += 1;
+    if(timerMinutes >= 60) { timerMinutes = 0; timerHours += 1; }
+  } else { 
+    timerMinutes -= 1;
+    if(timerMinutes < 0) { timerMinutes = 59; timerHours = Math.max(0, timerHours-1); }
+  }
+  updateTimerDisplay();
+}
+
+digitalTimer.addEventListener('click', e => {
+  const rect = digitalTimer.getBoundingClientRect();
+  adjustTimer(e.clientY - rect.top, rect.height);
+});
+
+digitalTimer.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const touch = e.touches[0];
+  const rect = digitalTimer.getBoundingClientRect();
+  adjustTimer(touch.clientY - rect.top, rect.height);
+}, {passive:false});
+
+/* JUMP TO TIMESTAMP */
+digitalTimer.addEventListener('dblclick', ()=>{
+  const ts = prompt("Enter timer duration (HH:MM):","00:05");
+  if(ts && /^\d{1,2}:\d{2}$/.test(ts)){
+    let [h,m] = ts.split(':').map(Number);
+    if(h>=0 && m>=0 && m<60){
+      timerHours = h;
+      timerMinutes = m;
+      timerSeconds = 0;
+      updateTimerDisplay();
+    } else {
+      alert("Invalid time!");
+    }
+  }
+});
+
+/* START TIMER */
+function startTimer() {
+  if(timerInterval) clearInterval(timerInterval);
+  let totalSec = timerHours*3600 + timerMinutes*60 + timerSeconds;
+  if(totalSec <=0) return alert("Set timer first!");
+  timerInterval = setInterval(()=>{
+    if(totalSec<=0){
+      clearInterval(timerInterval);
+      document.getElementById('timer-display').textContent = "Done!";
+      document.getElementById('alarm-sound').play();
+      showerHearts();
+      return;
+    }
+    totalSec--;
+    timerHours = Math.floor(totalSec/3600);
+    timerMinutes = Math.floor((totalSec%3600)/60);
+    timerSeconds = totalSec%60;
+    updateTimerDisplay();
+    document.getElementById('timer-display').textContent = `${timerMinutes} min ${timerSeconds} sec remaining`;
+  },1000);
+}
+
+/* CONTINUOUS HEART SHOWER */
+function continuousHeartShower(){
+  const h = document.createElement('div');
+  h.className = 'bg-heart';
+  h.style.left = Math.random() * 100 + '%';
+  h.style.animationDuration = 3 + Math.random()*2 + 's';
+  document.body.appendChild(h);
+  setTimeout(()=>h.remove(), 5000);
+}
+window.onload = function(){
+  setInterval(continuousHeartShower, 300);
+}
+
+/* PRESET TIMERS */
+const presets = [
+  {time:"00:05", label:"⏱ 5 min"},
+  {time:"00:10", label:"⏱ 10 min"},
+  {time:"00:15", label:"⏱ 15 min"},
+  {time:"00:30", label:"⏱ 30 min"},
+  {time:"01:00", label:"⏱ 1 hour"}
+];
+
+presets.forEach(p=>{
+  const btn = document.createElement('button');
+  btn.className = 'preset-btn';
+  btn.textContent = p.label;
+  btn.onclick = ()=>{
+    let [h,m] = p.time.split(':').map(Number);
+    timerHours = h;
+    timerMinutes = m;
+    timerSeconds = 0;
+    updateTimerDisplay();
+  };
+  presetContainer.appendChild(btn);
+});
+</script>
+
+</body>
+</html>

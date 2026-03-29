@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cute Timer & Clock</title>
+
+<style>
+body {
+  margin: 0;
+  background: #fffacd;
+  font-family: 'Segoe UI';
+  text-align: center;
+  position: relative;
+  min-height: 100vh;
+  padding-bottom: 80px; /* space for bottom tabs */
+  overflow-x: hidden;
+}
+
+/* GLOWING PINK TEXT */
+.header-text {
+  font-family: 'Brush Script MT', cursive;
+  font-size: 24px;
+  color: #ff69b4;
+  text-shadow: 0 0 5px #ff69b4, 0 0 10px #ff1493, 0 0 20px #ff69b4, 0 0 30px #ff1493;
+  margin-top: 20px;
+}
+
+/* CENTER HEART */
+.heart {
+  margin-top: 20px;
+  z-index: 1;
+  position: relative;
+}
+.heart img {
+  width: 180px;
+}
+
+/* CLOCK */
+.clock {
+  margin-top: 40px;
+  display: flex;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+.clock-face {
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd700, #b8860b);
+  box-shadow: 0 0 25px #ffd700;
+  position: relative;
+  z-index: 1;
+}
+
+/* NUMBERS */
+.number {
+  position: absolute;
+  color: hotpink;
+  font-weight: bold;
+}
+
+/* HANDS */
+.hand {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: 0% 50%;
+  height: 4px;
+  background: hotpink;
+}
+.hour { width: 70px; }
+.minute { width: 90px; }
+.second { width: 110px; background: deeppink; }
+
+/* BEAR */
+.bear {
+  position: fixed;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  height: 180px;
+  background-image: url("https://i.pinimg.com/originals/91/40/a4/9140a45d2e1bbd036710ea76585949f7.jpg");
+  background-size: contain;
+  display: none;
+  z-index: 1;
+}
+.bear::before {
+  content: attr(data-time);
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+
+/* WORLD CLOCK */
+.world-clock {
+  background: #ffeb3b;
+  padding: 15px 20px;
+  border-radius: 15px;
+  margin-top: 30px;
+  display: inline-block;
+  z-index: 1;
+}
+
+/* BOTTOM TABS */
+.bottom-tabs {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  background: #ff69b4;
+  padding: 10px 0;
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  z-index: 1;
+}
+.bottom-tabs button {
+  background: white;
+  border: none;
+  padding: 10px 25px;
+  border-radius: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.bottom-tabs button.active {
+  background: hotpink;
+  color: white;
+}
+
+/* CONTINUOUS BACKGROUND HEARTS */
+.bg-heart {
+  position: fixed;
+  width: 30px;
+  height: 30px;
+  background-image: url('https://wallpapers.com/images/hd/minecraft-pixel-heart-icon-5re1awi9i7gwmzuo.jpg');
+  background-size: contain;
+  pointer-events: none;
+  z-index: 0;
+  animation: bgFall 4s linear forwards;
+}
+@keyframes bgFall {
+  0% { transform: translateY(-50px); opacity: 1; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- GLOWING HEADER -->
+<div class="header-text">Made By JOJO for Manu ❤️</div>
+
+<!-- CENTER HEART -->
+<div class="heart">
+  <img src="https://wallpapers.com/images/hd/minecraft-pixel-heart-icon-5re1awi9i7gwmzuo.jpg">
+</div>
+
+<!-- ANALOG CLOCK -->
+<div class="clock">
+  <div class="clock-face" id="clock">
+    <div class="number" style="top:10px; left:120px;">12</div>
+    <div class="number" style="top:120px; right:10px;">3</div>
+    <div class="number" style="bottom:10px; left:120px;">6</div>
+    <div class="number" style="top:120px; left:10px;">9</div>
+
+    <div class="hand hour"></div>
+    <div class="hand minute"></div>
+    <div class="hand second"></div>
+  </div>
+</div>
+
+<!-- WORLD CLOCK -->
+<div class="world-clock">
+  <h3>World Clock</h3>
+  <p id="newyork">🗽 New York: --:--:--</p>
+  <p id="london">🌍 London: --:--:--</p>
+  <p id="tokyo">🗼 Tokyo: --:--:--</p>
+  <p id="delhi">🇮🇳 Delhi: --:--:--</p>
+</div>
+
+<!-- BOTTOM TABS -->
+<div class="bottom-tabs">
+  <button onclick="window.location.href='timer.html'">Timer</button>
+  <button onclick="window.location.href='alarm.html'">Alarm</button>
+  <button onclick="window.location.href='stopwatch.html'">Stopwatch</button>
+</div>
+
+<!-- BEAR -->
+<div id="bear" class="bear"></div>
+
+<audio id="alarm-sound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+<script>
+/* ANALOG CLOCK */
+function updateClock(){
+  const now = new Date();
+  const s = now.getSeconds();
+  const m = now.getMinutes();
+  const h = now.getHours();
+  document.querySelector('.second').style.transform = `rotate(${s*6 - 90}deg)`;
+  document.querySelector('.minute').style.transform = `rotate(${m*6 - 90}deg)`;
+  document.querySelector('.hour').style.transform = `rotate(${h*30 + m/2 - 90}deg)`;
+}
+setInterval(updateClock,1000);
+
+/* BEAR */
+const bear = document.getElementById('bear');
+function showBear(msg){
+  bear.style.display='block';
+  bear.setAttribute('data-time',msg);
+}
+function hideBear(){
+  bear.style.display='none';
+}
+
+/* WORLD CLOCK */
+function updateWorldClock(){
+  const now = new Date();
+  document.getElementById('newyork').textContent = `🗽 New York: ${now.toLocaleTimeString("en-US",{timeZone:"America/New_York"})}`;
+  document.getElementById('london').textContent = `🌍 London: ${now.toLocaleTimeString("en-GB",{timeZone:"Europe/London"})}`;
+  document.getElementById('tokyo').textContent = `🗼 Tokyo: ${now.toLocaleTimeString("en-JP",{timeZone:"Asia/Tokyo"})}`;
+  document.getElementById('delhi').textContent = `🇮🇳 Delhi: ${now.toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})}`;
+}
+setInterval(updateWorldClock,1000);
+updateWorldClock();
+
+/* CONTINUOUS HEART SHOWER */
+function continuousHeartShower(){
+  const h = document.createElement('div');
+  h.className = 'bg-heart';
+  h.style.left = Math.random() * 100 + '%';
+  h.style.animationDuration = 3 + Math.random()*2 + 's';
+  document.body.appendChild(h);
+  setTimeout(()=>h.remove(), 5000);
+}
+
+// Start the heart shower after page load
+window.onload = function() {
+  setInterval(continuousHeartShower, 300);
+};
+</script>
+
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adjustable Alarm Clock with Presets</title>
+<style>
+body {
+  margin: 0;
+  background: #fffacd;
+  font-family: 'Segoe UI', sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100vh;
+  touch-action: none;
+  padding-top: 80px; /* space for header */
+  overflow-x: hidden;
+}
+
+/* GLOWING HEADER */
+.header-text {
+  position: fixed;
+  top: 10px;
+  font-family: 'Brush Script MT', cursive;
+  font-size: 28px;
+  color: #ff69b4;
+  text-shadow: 0 0 5px #ff69b4, 0 0 10px #ff1493, 0 0 20px #ff69b4, 0 0 30px #ff1493;
+  text-align: center;
+  width: 100%;
+  z-index: 10;
+}
+
+/* DIGITAL CLOCK */
+#digitalClock {
+  font-size: 80px;
+  color: hotpink;
+  font-weight: bold;
+  margin-bottom: 20px;
+  user-select: none;
+  cursor: pointer;
+  text-align: center;
+}
+
+/* MAIN BUTTON */
+button {
+  padding: 10px 25px;
+  margin: 10px;
+  font-size: 18px;
+  border: none;
+  border-radius: 10px;
+  background: hotpink;
+  color: white;
+  cursor: pointer;
+}
+
+/* PRESET BUTTONS */
+#presetContainer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 30px;
+  max-width: 90%;
+}
+.preset-btn {
+  background: #ffeb3b;
+  color: #000;
+  margin: 5px;
+  padding: 8px 15px;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+  font-weight: bold;
+  flex: 1 1 40%;
+  text-align: center;
+}
+
+/* HEARTS */
+.bg-heart {
+  position: fixed;
+  width: 30px;
+  height: 30px;
+  background-image: url('https://wallpapers.com/images/hd/minecraft-pixel-heart-icon-5re1awi9i7gwmzuo.jpg');
+  background-size: contain;
+  pointer-events: none;
+  z-index: 0;
+  animation: bgFall 4s linear forwards;
+}
+@keyframes bgFall {
+  0% { transform: translateY(-50px); opacity: 1; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+
+/* MOBILE SCALING */
+@media (max-width: 500px) {
+  #digitalClock {
+    font-size: 50px;
+  }
+  button {
+    padding: 8px 18px;
+    font-size: 16px;
+  }
+  .preset-btn {
+    padding: 6px 12px;
+    font-size: 14px;
+    flex: 1 1 45%;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- GLOWING HEADER -->
+<div class="header-text">Made By JOJO for Manu ❤️</div>
+
+<h1 style="color:hotpink; text-align:center; margin-top:20px;">Set Alarm</h1>
+
+<div id="digitalClock">12:00</div>
+
+<button onclick="setAlarm()">Set Alarm</button>
+<p id="alarm-display" style="color:hotpink; font-size:18px;">Alarm not set</p>
+
+<!-- Preset alarms -->
+<div id="presetContainer"></div>
+
+<audio id="alarm-sound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+<script>
+let hours = 12;
+let minutes = 0;
+let alarmTime = null;
+const digitalClock = document.getElementById('digitalClock');
+const presetContainer = document.getElementById('presetContainer');
+
+/* UPDATE DIGITAL CLOCK */
+function updateClockDisplay() {
+  let h = hours.toString().padStart(2,'0');
+  let m = minutes.toString().padStart(2,'0');
+  digitalClock.textContent = `${h}:${m}`;
+}
+updateClockDisplay();
+
+/* CLICK OR TOUCH ADJUST */
+function adjustClock(y, rectHeight) {
+  if(y < rectHeight/2) { 
+    minutes += 1;
+    if(minutes >= 60) { minutes = 0; hours = (hours + 1) % 24; }
+  } else { 
+    minutes -= 1;
+    if(minutes < 0) { minutes = 59; hours = (hours - 1 + 24) % 24; }
+  }
+  updateClockDisplay();
+}
+
+digitalClock.addEventListener('click', e => {
+  const rect = digitalClock.getBoundingClientRect();
+  adjustClock(e.clientY - rect.top, rect.height);
+});
+
+digitalClock.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const touch = e.touches[0];
+  const rect = digitalClock.getBoundingClientRect();
+  adjustClock(touch.clientY - rect.top, rect.height);
+}, {passive:false});
+
+/* JUMP TO TIMESTAMP */
+digitalClock.addEventListener('dblclick', ()=>{
+  const ts = prompt("Enter time to jump to (HH:MM, 24h format):","12:00");
+  if(ts && /^\d{1,2}:\d{2}$/.test(ts)){
+    let [h,m] = ts.split(':').map(Number);
+    if(h>=0 && h<24 && m>=0 && m<60){
+      hours = h;
+      minutes = m;
+      updateClockDisplay();
+    } else {
+      alert("Invalid time!");
+    }
+  }
+});
+
+/* SET ALARM */
+function setAlarm(time=null) {
+  if(time) {
+    alarmTime = time;
+    [hours, minutes] = time.split(':').map(Number);
+    updateClockDisplay();
+  } else {
+    alarmTime = `${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}`;
+  }
+  document.getElementById('alarm-display').textContent = "Alarm set: " + alarmTime;
+}
+
+/* HEART SHOWER */
+function continuousHeartShower(){
+  const h = document.createElement('div');
+  h.className = 'bg-heart';
+  h.style.left = Math.random() * 100 + '%';
+  h.style.animationDuration = 3 + Math.random()*2 + 's';
+  document.body.appendChild(h);
+  setTimeout(()=>h.remove(), 5000);
+}
+window.onload = function(){
+  setInterval(continuousHeartShower, 300);
+}
+
+/* ALARM CHECK */
+setInterval(()=>{
+  if(!alarmTime) return;
+  const now = new Date();
+  const current = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  if(current === alarmTime){
+    document.getElementById('alarm-sound').play();
+    alert("Alarm!");
+    alarmTime = null;
+    document.getElementById('alarm-display').textContent = "Alarm not set";
+  }
+},1000);
+
+/* PRESET ALARMS */
+const presets = [
+  {time:"07:00", label:"☀️ Morning Wakeup"},
+  {time:"12:30", label:"🍴 Lunch Time"},
+  {time:"15:00", label:"☕ Coffee Break"},
+  {time:"18:00", label:"🏃 Workout"},
+  {time:"21:30", label:"🌙 Bedtime"}
+];
+
+presets.forEach(p=>{
+  const btn = document.createElement('button');
+  btn.className = 'preset-btn';
+  btn.textContent = p.label;
+  btn.onclick = ()=>setAlarm(p.time);
+  presetContainer.appendChild(btn);
+});
+</script>
+
+</body>
+</html>
